@@ -1,10 +1,28 @@
 #include "git-compat-util.h"
 
-#ifdef OPEN_RETURNS_EINTR
+#ifdef CREATE_RETURNS_EINVAL
+#undef mkdir
+int git_mkdir_with_retry(const char *path, mode_t mode)
+{
+	int retries = 3;
+	int ret;
+
+	/* Try again to find out whether the containing directory is gone. */
+	do {
+		ret = mkdir(path, mode);
+	} while (ret < 0 && errno == EINVAL && retries-- > 0);
+
+	return ret;
+}
+#endif
+
+#if defined(OPEN_RETURNS_EINTR) || defined(CREATE_RETURNS_EINVAL)
 #undef open
 int git_open_with_retry(const char *path, int flags, ...)
 {
 	mode_t mode = 0;
+	/* With O_CREAT, EINVAL may mean that the directory is being removed. */
+	int einval_retries = 0;
 	int ret;
 
 	/*
@@ -16,11 +34,13 @@ int git_open_with_retry(const char *path, int flags, ...)
 		va_start(ap, flags);
 		mode = va_arg(ap, int);
 		va_end(ap);
+		einval_retries = 3;
 	}
 
 	do {
 		ret = open(path, flags, mode);
-	} while (ret < 0 && errno == EINTR);
+	} while (ret < 0 && (errno == EINTR ||
+			     (errno == EINVAL && einval_retries-- > 0)));
 
 	return ret;
 }

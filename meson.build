@@ -1296,6 +1296,7 @@ else
 endif
 
 if host_machine.system() == 'darwin'
+  libgit_c_args += '-DCREATE_RETURNS_EINVAL'
   compat_sources += 'compat/precompose_utf8.c'
   libgit_c_args += '-DPRECOMPOSE_UNICODE'
   libgit_c_args += '-DPROTECT_HFS_DEFAULT'

@@ -37,6 +37,9 @@ include shared.mak
 # when attempting to read from an fopen'ed directory (or even to fopen
 # it at all).
 #
+# Define CREATE_RETURNS_EINVAL if open() with O_CREAT and mkdir() may return
+# EINVAL when another process removes the containing directory.
+#
 # Define OPEN_RETURNS_EINTR if your open() system call may return EINTR
 # when a signal is received (as opposed to restarting).
 #
@@ -1955,6 +1958,9 @@ endif
 ifdef FREAD_READS_DIRECTORIES
 	COMPAT_CFLAGS += -DFREAD_READS_DIRECTORIES
 	COMPAT_OBJS += compat/fopen.o
+endif
+ifdef CREATE_RETURNS_EINVAL
+	COMPAT_CFLAGS += -DCREATE_RETURNS_EINVAL
 endif
 ifdef OPEN_RETURNS_EINTR
 	COMPAT_CFLAGS += -DOPEN_RETURNS_EINTR

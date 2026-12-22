@@ -403,6 +403,27 @@ test_expect_success 'symref empty directory removal' '
 	test_path_is_file .git/logs/HEAD
 '
 
+test_expect_success 'create and delete refs in one directory concurrently' '
+	test_when_finished "wait && rm -rf repo" &&
+	git init repo &&
+	test_commit -C repo A &&
+	# Deleting a ref locks packed-refs, so wait for the other process.
+	git -C repo config core.packedRefsTimeout 100000 &&
+	for ref in a b
+	do
+		for i in $(test_seq 100)
+		do
+			printf "%s\n" start "create refs/heads/dir/$ref HEAD" commit \
+				start "delete refs/heads/dir/$ref" commit || return 1
+		done >"repo/$ref" || return 1
+	done &&
+	# Losing the race three times in a row is fatal, but not what we test.
+	{ git -C repo update-ref --stdin <repo/a >/dev/null 2>err.a & } &&
+	test_might_fail git -C repo update-ref --stdin <repo/b >/dev/null 2>err.b &&
+	wait &&
+	test_grep ! "Invalid argument" err.a err.b
+'
+
 test_expect_success 'directory not created deleting packed ref' '
 	git branch d1/d2/r1 HEAD &&
 	git pack-refs --all &&

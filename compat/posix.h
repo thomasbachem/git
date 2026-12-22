@@ -431,7 +431,12 @@ int git_vsnprintf(char *str, size_t maxsize,
 		  const char *format, va_list ap);
 #endif
 
-#ifdef OPEN_RETURNS_EINTR
+#ifdef CREATE_RETURNS_EINVAL
+#define mkdir(path, mode) git_mkdir_with_retry(path, mode)
+int git_mkdir_with_retry(const char *path, mode_t mode);
+#endif
+
+#if defined(OPEN_RETURNS_EINTR) || defined(CREATE_RETURNS_EINVAL)
 #undef open
 #define open git_open_with_retry
 int git_open_with_retry(const char *path, int flag, ...);
