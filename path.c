@@ -877,7 +877,8 @@ enum scld_error safe_create_leading_directories(struct repository *repo,
 			else
 				ret = SCLD_FAILED;
 		} else if (repo && adjust_shared_perm(repo, path)) {
-			ret = SCLD_PERMS;
+			/* Somebody may have pruned the new directory already. */
+			ret = errno == ENOENT ? SCLD_VANISHED : SCLD_PERMS;
 		}
 		*slash = slash_character;
 	}
