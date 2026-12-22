@@ -646,12 +646,14 @@ static int create_tmpfile(struct repository *repo,
 			  struct strbuf *tmp, const char *filename)
 {
 	int fd, dirlen = directory_size(filename);
+	/* A concurrent prune may remove the directory that we create. */
+	int retries = 3;
 
 	strbuf_reset(tmp);
 	strbuf_add(tmp, filename, dirlen);
 	strbuf_addstr(tmp, "tmp_obj_XXXXXX");
 	fd = git_mkstemp_mode(tmp->buf, 0444);
-	if (fd < 0 && dirlen && errno == ENOENT) {
+	while (fd < 0 && dirlen && errno == ENOENT && retries-- > 0) {
 		/*
 		 * Make sure the directory exists; note that the contents
 		 * of the buffer are undefined after mkstemp returns an
@@ -662,7 +664,7 @@ static int create_tmpfile(struct repository *repo,
 		strbuf_add(tmp, filename, dirlen - 1);
 		if (mkdir(tmp->buf, 0777) && errno != EEXIST)
 			return -1;
-		if (adjust_shared_perm(repo, tmp->buf))
+		if (adjust_shared_perm(repo, tmp->buf) && errno != ENOENT)
 			return -1;
 
 		/* Try again */
